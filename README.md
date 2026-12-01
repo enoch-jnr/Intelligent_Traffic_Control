@@ -182,12 +182,17 @@ counts, congestion) and exits on `q`.
    [`docs/NETWORKING.md`](docs/NETWORKING.md): camera subnet `192.168.50.0/24`,
    which must not overlap the ESP32 SoftAP `192.168.4.0/24`. Join the laptop to
    `Smarti-Gateway` over Wi-Fi for the gateway link.
-2. Export credentials (never commit them):
+2. Put credentials in a local `.env` next to `config.yaml` (never commit it):
 
    ```bash
-   export CAM_USER=admin
-   export CAM_PASS=...
+   XVR_IP=192.168.1.108
+   CAM_USER=admin
+   CAM_PASS=...
    ```
+
+   `.env` is ignored by git and loaded automatically when the same variables
+   are not already set. Exporting `CAM_USER`/`CAM_PASS`/`XVR_IP` still works and
+   takes precedence.
 
 3. Edit `config.yaml`: three RTSP URLs (use each camera's **sub-stream**, 720p,
    H.264, 5–15 fps), per-camera polygon and counting line if needed, and the
@@ -208,8 +213,10 @@ counts, congestion) and exits on `q`.
 ## Configuration
 
 `config.example.yaml` is the reference; `config.yaml` is ignored by git.
-`${VAR}` placeholders are expanded from the environment, and a missing variable
-is a startup error. Relative file paths are resolved against the config file.
+`${VAR}` placeholders are expanded from the environment. When no explicit
+environment mapping is supplied, a `.env` beside the config is loaded first
+(without overriding real environment variables). A missing variable is a
+startup error. Relative file paths are resolved against the config file.
 
 | Section | Purpose |
 | --- | --- |

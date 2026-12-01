@@ -96,6 +96,48 @@ def _write(tmp_path: Path, data: dict) -> Path:
     return path
 
 
+def _env_rtsp_raw() -> dict:
+    return {
+        "cameras": [
+            {
+                "id": "cam_main_a",
+                "approach": "MAIN_A",
+                "source": "rtsp",
+                "url": "rtsp://${CAM_USER}:${CAM_PASS}@10.0.0.2/stream",
+            }
+        ],
+        "decision": {"units": _units(("MAIN", ("MAIN_A",)))},
+    }
+
+
+def test_local_env_file_is_loaded_when_env_is_not_passed(tmp_path, monkeypatch):
+    path = _write(tmp_path, _env_rtsp_raw())
+    (tmp_path / ".env").write_text(
+        "# local credentials\nCAM_USER=camera\nCAM_PASS=secret\n",
+        encoding="utf-8",
+    )
+    monkeypatch.delenv("CAM_USER", raising=False)
+    monkeypatch.delenv("CAM_PASS", raising=False)
+
+    config = load_config(path)
+
+    assert config.cameras[0].url == "rtsp://camera:secret@10.0.0.2/stream"
+
+
+def test_real_environment_wins_over_local_env_file(tmp_path, monkeypatch):
+    path = _write(tmp_path, _env_rtsp_raw())
+    (tmp_path / ".env").write_text(
+        "CAM_USER=file-user\nCAM_PASS=file-password\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("CAM_USER", "env-user")
+    monkeypatch.setenv("CAM_PASS", "env-password")
+
+    config = load_config(path)
+
+    assert config.cameras[0].url == "rtsp://env-user:env-password@10.0.0.2/stream"
+
+
 def _camera(**overrides) -> dict:
     camera = {
         "id": "cam_main_a",
