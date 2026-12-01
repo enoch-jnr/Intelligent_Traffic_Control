@@ -31,6 +31,7 @@ from gateway.client import GatewayConfig
 from pipeline.camera_pipeline import DEFAULT_POLYGON, PipelineConfig
 
 _ENV_PATTERN = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}")
+_ENV_KEY_PATTERN = re.compile(r"[A-Za-z_][A-Za-z0-9_]*\Z")
 
 #: The only approaches accepted after the SEC/MAIN_A/MAIN_B role swap.
 APPROACHES_V2: tuple[str, ...] = ("MAIN_A", "MAIN_B", "SEC")
@@ -193,11 +194,48 @@ class AppConfig:
 # -- loading --------------------------------------------------------------
 
 
+def load_env_file(path: str | Path) -> None:
+    """Load simple ``KEY=VALUE`` pairs into ``os.environ``.
+
+    Values already present in the real environment win. This deliberately
+    supports only the small dotenv subset used by this project: comments,
+    optional ``export``, and optionally quoted values. It does not expand
+    variables or treat ``#`` after a value as a comment, so passwords may
+    contain those characters.
+    """
+    env_path = Path(path)
+    if not env_path.is_file():
+        return
+    try:
+        lines = env_path.read_text(encoding="utf-8-sig").splitlines()
+    except OSError:
+        return
+
+    for raw in lines:
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        if line.startswith("export "):
+            line = line[len("export ") :].lstrip()
+        if "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip()
+        if not _ENV_KEY_PATTERN.fullmatch(key):
+            continue
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+            value = value[1:-1]
+        os.environ.setdefault(key, value)
+
+
 def load_config(path: str | Path, env: Optional[Mapping[str, str]] = None) -> AppConfig:
     """Load and validate a YAML configuration file."""
     config_path = Path(path)
     if not config_path.is_file():
         raise ConfigError(f"config file not found: {config_path}")
+    if env is None:
+        load_env_file(config_path.parent / ".env")
 
     try:
         raw = yaml.safe_load(config_path.read_text(encoding="utf-8")) or {}
