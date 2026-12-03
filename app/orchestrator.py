@@ -48,7 +48,7 @@ class Orchestrator:
         self,
         config: AppConfig,
         *,
-        display: bool = False,
+        display: Optional[bool] = None,
         dry_run: bool = False,
         detector_factory: Optional[DetectorFactory] = None,
         gateway: Optional[GatewayClient] = None,
@@ -58,7 +58,7 @@ class Orchestrator:
         draw_stats: bool = True,
     ) -> None:
         self.config = config
-        self.display = display or config.display
+        self.display = config.display if display is None else display
         self.dry_run = dry_run
         # The GUI needs annotated copies but must not open the OpenCV window.
         self.annotate_frames = annotate_frames
