@@ -20,8 +20,8 @@ def run_gui(
     app = QApplication.instance()
     if app is None:
         app = QApplication(list(argv or sys.argv[:1]))
-    app.setApplicationName("Smarti AI Host")
-    app.setOrganizationName("Smarti")
+    app.setApplicationName("Smart AI Host")
+    app.setOrganizationName("Smart")
     app.setStyle("Fusion")
 
     window = MainWindow(controller, theme_name=theme)
